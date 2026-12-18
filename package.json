@@ -1,17 +1,17 @@
 {
-  "name": "licencias-abc-mvp",
+  "name": "docente-al-dia",
   "version": "0.1.0",
   "private": true,
-  "description": "Gestor y asistente previo de licencias docentes para Provincia de Buenos Aires (portal ABC)",
+  "description": "DocenteAlDía — Gestor y asistente previo de licencias docentes para Provincia de Buenos Aires (portal ABC)",
   "workspaces": [
     "shared",
     "server",
     "client"
   ],
   "scripts": {
-    "dev": "npm run build -w @licencias-abc/shared && concurrently -k -n SERVER,CLIENT -c blue,green \"npm run dev -w @licencias-abc/server\" \"npm run dev -w @licencias-abc/client\"",
-    "build": "npm run build -w @licencias-abc/shared && npm run build -w @licencias-abc/server && npm run build -w @licencias-abc/client",
-    "typecheck": "npm run build -w @licencias-abc/shared && npm run typecheck -w @licencias-abc/shared && npm run typecheck -w @licencias-abc/server && npm run typecheck -w @licencias-abc/client",
+    "dev": "npm run build -w @docente-al-dia/shared && concurrently -k -n SERVER,CLIENT -c blue,green \"npm run dev -w @docente-al-dia/server\" \"npm run dev -w @docente-al-dia/client\"",
+    "build": "npm run build -w @docente-al-dia/shared && npm run build -w @docente-al-dia/server && npm run build -w @docente-al-dia/client",
+    "typecheck": "npm run build -w @docente-al-dia/shared && npm run typecheck -w @docente-al-dia/shared && npm run typecheck -w @docente-al-dia/server && npm run typecheck -w @docente-al-dia/client",
     "lint": "eslint \"shared/src/**/*.ts\" \"server/src/**/*.ts\" \"client/src/**/*.{ts,tsx}\"",
     "test": "npm run test --workspaces --if-present"
   },

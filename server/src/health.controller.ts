@@ -4,7 +4,7 @@ import {
   TIPOS_LICENCIA,
   type EstadoLicencia,
   type TipoLicencia,
-} from '@licencias-abc/shared';
+} from '@docente-al-dia/shared';
 
 export interface RespuestaSaludApi {
   readonly status: 'ok';
@@ -19,7 +19,7 @@ export class HealthController {
   verificarEstado(): RespuestaSaludApi {
     return {
       status: 'ok',
-      servicio: 'licencias-abc-server',
+      servicio: 'docente-al-dia-api',
       tiposSoportados: TIPOS_LICENCIA,
       estadosSoportados: ESTADOS_LICENCIA,
     };

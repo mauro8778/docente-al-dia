@@ -1,5 +1,5 @@
 {
-  "name": "@licencias-abc/server",
+  "name": "@docente-al-dia/server",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,7 +10,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@licencias-abc/shared": "*",
+    "@docente-al-dia/shared": "*",
     "@nestjs/common": "^10.4.15",
     "@nestjs/core": "^10.4.15",
     "@nestjs/platform-express": "^10.4.15",

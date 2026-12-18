@@ -1,17 +1,17 @@
 import {
   REGLAS_POR_TIPO_LICENCIA,
   TIPOS_LICENCIA,
-} from '@licencias-abc/shared';
+} from '@docente-al-dia/shared';
 
 export function App(): JSX.Element {
   return (
     <div className="layout">
       <header className="topbar">
         <div>
-          <h1>Asistente de Licencias Docentes — Portal ABC</h1>
+          <h1>DocenteAlDía</h1>
           <p>
-            Preparación de requisitos, optimización de certificados y control de
-            plazos en Provincia de Buenos Aires
+            Asistente previo y seguimiento de licencias docentes — Portal ABC
+            (Provincia de Buenos Aires)
           </p>
         </div>
         <span className="docente-badge">

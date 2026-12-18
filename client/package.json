@@ -1,5 +1,5 @@
 {
-  "name": "@licencias-abc/client",
+  "name": "@docente-al-dia/client",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@licencias-abc/shared": "*",
+    "@docente-al-dia/shared": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.0"

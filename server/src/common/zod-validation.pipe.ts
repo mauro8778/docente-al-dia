@@ -3,7 +3,7 @@ import {
   Injectable,
   type PipeTransform,
 } from '@nestjs/common';
-import { validarConEsquema, type ErrorValidacionApi } from '@licencias-abc/shared';
+import { validarConEsquema, type ErrorValidacionApi } from '@docente-al-dia/shared';
 import type { ZodType } from 'zod';
 
 @Injectable()

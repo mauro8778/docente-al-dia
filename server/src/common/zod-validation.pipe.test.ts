@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { crearLicenciaSchema } from '@licencias-abc/shared';
+import { crearLicenciaSchema } from '@docente-al-dia/shared';
 import { describe, expect, it } from 'vitest';
 import { ZodValidationPipe } from './zod-validation.pipe';
 
