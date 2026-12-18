@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Base de datos local y archivos temporales
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+server/data/
+
+# Reportes de pruebas
+playwright-report/
+test-results/
+
+# Variables de entorno y notas privadas locales
+.env
+.env.*
+!.env.example
+.notas-locales/
