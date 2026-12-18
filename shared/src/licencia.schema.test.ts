@@ -80,6 +80,7 @@ describe('Esquema compartido de licencias ABC', () => {
     expect(obtenerEtiquetaEstado('lista_para_subir')).toBe(
       'Lista para subir a ABC',
     );
+    expect(obtenerEtiquetaEstado('rechazada')).toBe('Rechazada');
 
     const ahoraProximoAVencer = new Date('2026-12-19T20:00:00.000Z');
     const resumen = calcularPlazoCarga(

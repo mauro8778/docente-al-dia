@@ -13,6 +13,7 @@ export const ESTADOS_LICENCIA = [
   'cargada_en_abc',
   'aprobada',
   'observada',
+  'rechazada',
 ] as const;
 
 export type EstadoLicencia = (typeof ESTADOS_LICENCIA)[number];
@@ -94,6 +95,8 @@ export function obtenerEtiquetaEstado(estado: EstadoLicencia): string {
       return 'Aprobada';
     case 'observada':
       return 'Observada';
+    case 'rechazada':
+      return 'Rechazada';
     default:
       return assertNever(estado);
   }
