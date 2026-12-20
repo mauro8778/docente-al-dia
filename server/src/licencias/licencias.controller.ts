@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Headers,
+  Inject,
   InternalServerErrorException,
   Param,
   Patch,
@@ -32,7 +33,9 @@ import { LicenciasService } from './licencias.service';
 
 @Controller('licencias')
 export class LicenciasController {
-  constructor(private readonly licenciasService: LicenciasService) {}
+  constructor(
+    @Inject(LicenciasService) private readonly licenciasService: LicenciasService,
+  ) {}
 
   @Get()
   listar(

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   REGLAS_POR_TIPO_LICENCIA,
   type ActualizarChecklistItemInput,
@@ -53,7 +53,9 @@ interface CertificadoDetalleFila extends CertificadoMetadataFila {
 
 @Injectable()
 export class LicenciasService {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    @Inject(DatabaseService) private readonly databaseService: DatabaseService,
+  ) {}
 
   listar(filtros: FiltrosLicencias): RespuestaPaginadaLicencias {
     const db = this.databaseService.obtenerConexion();
