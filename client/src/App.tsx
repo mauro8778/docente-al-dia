@@ -1,23 +1,8 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { DetalleLicenciaPage } from './pages/DetalleLicenciaPage';
+import { EditarLicenciaPage } from './pages/EditarLicenciaPage';
 import { ListadoLicenciasPage } from './pages/ListadoLicenciasPage';
-
-function VistaPendienteEtapa({
-  titulo,
-}: {
-  readonly titulo: string;
-}): JSX.Element {
-  return (
-    <section className="estado-vista">
-      <h2 className="estado-titulo">{titulo}</h2>
-      <p className="estado-detalle">
-        Esta vista se completa en la siguiente etapa del plan diario.
-      </p>
-      <Link to="/" className="btn-secundario">
-        Volver al listado
-      </Link>
-    </section>
-  );
-}
+import { NuevaLicenciaPage } from './pages/NuevaLicenciaPage';
 
 export function App(): JSX.Element {
   return (
@@ -42,18 +27,9 @@ export function App(): JSX.Element {
       <main>
         <Routes>
           <Route path="/" element={<ListadoLicenciasPage />} />
-          <Route
-            path="/licencias/nueva"
-            element={<VistaPendienteEtapa titulo="Nueva licencia" />}
-          />
-          <Route
-            path="/licencias/:id"
-            element={<VistaPendienteEtapa titulo="Detalle de licencia" />}
-          />
-          <Route
-            path="/licencias/:id/editar"
-            element={<VistaPendienteEtapa titulo="Editar licencia" />}
-          />
+          <Route path="/licencias/nueva" element={<NuevaLicenciaPage />} />
+          <Route path="/licencias/:id" element={<DetalleLicenciaPage />} />
+          <Route path="/licencias/:id/editar" element={<EditarLicenciaPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
