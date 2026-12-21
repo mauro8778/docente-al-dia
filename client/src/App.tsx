@@ -1,14 +1,34 @@
-import {
-  REGLAS_POR_TIPO_LICENCIA,
-  TIPOS_LICENCIA,
-} from '@docente-al-dia/shared';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { ListadoLicenciasPage } from './pages/ListadoLicenciasPage';
+
+function VistaPendienteEtapa({
+  titulo,
+}: {
+  readonly titulo: string;
+}): JSX.Element {
+  return (
+    <section className="estado-vista">
+      <h2 className="estado-titulo">{titulo}</h2>
+      <p className="estado-detalle">
+        Esta vista se completa en la siguiente etapa del plan diario.
+      </p>
+      <Link to="/" className="btn-secundario">
+        Volver al listado
+      </Link>
+    </section>
+  );
+}
 
 export function App(): JSX.Element {
   return (
     <div className="layout">
       <header className="topbar">
         <div>
-          <h1>DocenteAlDía</h1>
+          <h1>
+            <Link to="/" className="brand-link">
+              DocenteAlDía
+            </Link>
+          </h1>
           <p>
             Asistente previo y seguimiento de licencias docentes — Portal ABC
             (Provincia de Buenos Aires)
@@ -20,24 +40,22 @@ export function App(): JSX.Element {
       </header>
 
       <main>
-        <section aria-labelledby="encuadres-heading">
-          <h2 id="encuadres-heading">Encuadres estatutarios contemplados</h2>
-          <div className="card-grid">
-            {TIPOS_LICENCIA.map((tipo) => {
-              const regla = REGLAS_POR_TIPO_LICENCIA[tipo];
-              return (
-                <article key={tipo} className="card">
-                  <h2>{regla.etiqueta}</h2>
-                  <p className="encuadre">{regla.encuadreEstatuto}</p>
-                  <p className="plazo">
-                    Plazo límite de carga: {regla.plazoCargaHoras} hs ·{' '}
-                    {regla.checklistBase.length} requisitos en checklist
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+        <Routes>
+          <Route path="/" element={<ListadoLicenciasPage />} />
+          <Route
+            path="/licencias/nueva"
+            element={<VistaPendienteEtapa titulo="Nueva licencia" />}
+          />
+          <Route
+            path="/licencias/:id"
+            element={<VistaPendienteEtapa titulo="Detalle de licencia" />}
+          />
+          <Route
+            path="/licencias/:id/editar"
+            element={<VistaPendienteEtapa titulo="Editar licencia" />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
     </div>
   );
