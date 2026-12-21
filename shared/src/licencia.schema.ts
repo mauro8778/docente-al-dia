@@ -3,8 +3,6 @@ import {
   ESTADOS_LICENCIA,
   PESO_MAXIMO_CERTIFICADO_BYTES,
   TIPOS_LICENCIA,
-  type EstadoLicencia,
-  type TipoLicencia,
 } from './reglas-abc';
 
 const FECHA_ISO_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -142,55 +140,71 @@ export const filtrosLicenciasSchema = z.object({
 
 export type FiltrosLicencias = z.infer<typeof filtrosLicenciasSchema>;
 
-export interface ChecklistItem {
-  readonly id: string;
-  readonly etiqueta: string;
-  readonly completado: boolean;
-}
+export const checklistItemSchema = z.object({
+  id: z.string(),
+  etiqueta: z.string(),
+  completado: z.boolean(),
+});
 
-export interface CertificadoMetadata {
-  readonly nombreOriginal: string;
-  readonly nombreOptimizado: string;
-  readonly pesoOriginalBytes: number;
-  readonly pesoOptimizadoBytes: number;
-  readonly mimeType: 'image/jpeg' | 'image/webp' | 'application/pdf';
-  readonly optimizadoEn: string;
-}
+export type ChecklistItem = z.infer<typeof checklistItemSchema>;
 
-export interface CertificadoDetalle extends CertificadoMetadata {
-  readonly dataUrl: string;
-}
+export const certificadoMetadataSchema = z.object({
+  nombreOriginal: z.string(),
+  nombreOptimizado: z.string(),
+  pesoOriginalBytes: z.number(),
+  pesoOptimizadoBytes: z.number(),
+  mimeType: z.enum(['image/jpeg', 'image/webp', 'application/pdf']),
+  optimizadoEn: z.string(),
+});
 
-export interface Licencia {
-  readonly id: string;
-  readonly escuela: string;
-  readonly tipo: TipoLicencia;
-  readonly fechaInicio: string;
-  readonly fechaFin: string;
-  readonly estado: EstadoLicencia;
-  readonly observaciones: string;
-  readonly checklist: readonly ChecklistItem[];
-  readonly certificado: CertificadoMetadata | null;
-  readonly creadaEn: string;
-  readonly actualizadaEn: string;
-}
+export type CertificadoMetadata = z.infer<typeof certificadoMetadataSchema>;
 
-export interface LicenciaDetalle extends Omit<Licencia, 'certificado'> {
-  readonly certificado: CertificadoDetalle | null;
-}
+export const certificadoDetalleSchema = certificadoMetadataSchema.extend({
+  dataUrl: z.string(),
+});
 
-export interface RespuestaPaginadaLicencias {
-  readonly items: readonly Licencia[];
-  readonly total: number;
-  readonly page: number;
-  readonly pageSize: number;
-  readonly totalPages: number;
-}
+export type CertificadoDetalle = z.infer<typeof certificadoDetalleSchema>;
 
-export interface ErrorValidacionApi {
-  readonly message: string;
-  readonly fieldErrors: Record<string, string>;
-}
+export const licenciaSchema = z.object({
+  id: z.string(),
+  escuela: z.string(),
+  tipo: z.enum(TIPOS_LICENCIA),
+  fechaInicio: z.string(),
+  fechaFin: z.string(),
+  estado: z.enum(ESTADOS_LICENCIA),
+  observaciones: z.string(),
+  checklist: z.array(checklistItemSchema),
+  certificado: certificadoMetadataSchema.nullable(),
+  creadaEn: z.string(),
+  actualizadaEn: z.string(),
+});
+
+export type Licencia = z.infer<typeof licenciaSchema>;
+
+export const licenciaDetalleSchema = licenciaSchema.extend({
+  certificado: certificadoDetalleSchema.nullable(),
+});
+
+export type LicenciaDetalle = z.infer<typeof licenciaDetalleSchema>;
+
+export const respuestaPaginadaLicenciasSchema = z.object({
+  items: z.array(licenciaSchema),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1),
+  totalPages: z.number().int().nonnegative(),
+});
+
+export type RespuestaPaginadaLicencias = z.infer<
+  typeof respuestaPaginadaLicenciasSchema
+>;
+
+export const errorValidacionApiSchema = z.object({
+  message: z.string(),
+  fieldErrors: z.record(z.string(), z.string()),
+});
+
+export type ErrorValidacionApi = z.infer<typeof errorValidacionApiSchema>;
 
 export function formatearErroresZod(error: z.ZodError): Record<string, string> {
   const erroresPorCampo: Record<string, string> = {};

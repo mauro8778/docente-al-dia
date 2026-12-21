@@ -6,6 +6,7 @@ import {
   crearLicenciaSchema,
   filtrosLicenciasSchema,
   obtenerEtiquetaEstado,
+  respuestaPaginadaLicenciasSchema,
   validarConEsquema,
 } from './index';
 
@@ -92,5 +93,43 @@ describe('Esquema compartido de licencias ABC', () => {
 
     expect(resumen.estadoPlazo).toBe('proximo_a_vencer');
     expect(resumen.horasRestantes).toBe(12);
+  });
+
+  it('valida la respuesta paginada de licencias en runtime con Zod', () => {
+    const resultado = validarConEsquema(respuestaPaginadaLicenciasSchema, {
+      items: [
+        {
+          id: 'lic-1',
+          escuela: 'E.P. N° 8 - Morón',
+          tipo: 'medica_propia',
+          fechaInicio: '2026-12-20',
+          fechaFin: '2026-12-22',
+          estado: 'en_preparacion',
+          observaciones: '',
+          checklist: [
+            {
+              id: 'chk-1',
+              etiqueta: 'Certificado legible',
+              completado: false,
+            },
+          ],
+          certificado: null,
+          creadaEn: '2026-12-20T10:00:00.000Z',
+          actualizadaEn: '2026-12-20T10:00:00.000Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 5,
+      totalPages: 1,
+    });
+
+    expect(resultado.exito).toBe(true);
+
+    const invalido = validarConEsquema(respuestaPaginadaLicenciasSchema, {
+      items: [{ id: 'lic-1' }],
+      total: 1,
+    });
+    expect(invalido.exito).toBe(false);
   });
 });
