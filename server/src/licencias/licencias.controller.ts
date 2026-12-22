@@ -15,27 +15,43 @@ import {
   actualizarChecklistItemSchema,
   actualizarEstadoLicenciaSchema,
   adjuntarCertificadoSchema,
+  adjuntarComprobanteAbcSchema,
+  analizarCertificadoSchema,
   crearLicenciaSchema,
   editarLicenciaSchema,
   filtrosLicenciasSchema,
   type ActualizarChecklistItemInput,
   type ActualizarEstadoLicenciaInput,
   type AdjuntarCertificadoInput,
+  type AdjuntarComprobanteAbcInput,
+  type AnalizarCertificadoInput,
   type CrearLicenciaInput,
   type EditarLicenciaInput,
   type FiltrosLicencias,
   type LicenciaDetalle,
   type RespuestaPaginadaLicencias,
+  type SugerenciaCertificadoIa,
 } from '@docente-al-dia/shared';
 import { debeSimularError } from '../common/simular-error';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { AnalisisCertificadoService } from './analisis-certificado.service';
 import { LicenciasService } from './licencias.service';
 
 @Controller('licencias')
 export class LicenciasController {
   constructor(
     @Inject(LicenciasService) private readonly licenciasService: LicenciasService,
+    @Inject(AnalisisCertificadoService)
+    private readonly analisisCertificadoService: AnalisisCertificadoService,
   ) {}
+
+  @Post('analizar-certificado')
+  analizarCertificado(
+    @Body(new ZodValidationPipe(analizarCertificadoSchema))
+    body: AnalizarCertificadoInput,
+  ): Promise<SugerenciaCertificadoIa> {
+    return this.analisisCertificadoService.analizar(body);
+  }
 
   @Get()
   listar(
@@ -112,5 +128,14 @@ export class LicenciasController {
     body: AdjuntarCertificadoInput,
   ): LicenciaDetalle {
     return this.licenciasService.adjuntarCertificado(id, body);
+  }
+
+  @Put(':id/comprobante-abc')
+  adjuntarComprobanteAbc(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(adjuntarComprobanteAbcSchema))
+    body: AdjuntarComprobanteAbcInput,
+  ): LicenciaDetalle {
+    return this.licenciasService.adjuntarComprobanteAbc(id, body);
   }
 }

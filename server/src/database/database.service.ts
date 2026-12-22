@@ -24,8 +24,11 @@ interface LicenciaSeed {
   readonly duracionDias: number;
   readonly estado: EstadoLicencia;
   readonly observaciones: string;
+  readonly numeroTramiteAbc: string | null;
+  readonly motivoEstado: string | null;
   readonly itemsCompletados: number;
   readonly conCertificado: boolean;
+  readonly conComprobanteAbc: boolean;
 }
 
 const CERTIFICADO_DEMO_DATA_URL =
@@ -41,8 +44,11 @@ const LICENCIAS_SEED: readonly LicenciaSeed[] = [
     estado: 'en_preparacion',
     observaciones:
       'Reposo por cuadro gripal febril. Pendiente validar sello legible del profesional.',
+    numeroTramiteAbc: null,
+    motivoEstado: null,
     itemsCompletados: 2,
     conCertificado: false,
+    conComprobanteAbc: false,
   },
   {
     id: 'lic-002',
@@ -53,8 +59,11 @@ const LICENCIAS_SEED: readonly LicenciaSeed[] = [
     estado: 'lista_para_subir',
     observaciones:
       'Cuidado de hija menor. Certificado pediátrico comprimido y listo para cargar en ABC.',
+    numeroTramiteAbc: null,
+    motivoEstado: null,
     itemsCompletados: 4,
     conCertificado: true,
+    conComprobanteAbc: false,
   },
   {
     id: 'lic-003',
@@ -64,9 +73,12 @@ const LICENCIAS_SEED: readonly LicenciaSeed[] = [
     duracionDias: 1,
     estado: 'observada',
     observaciones:
-      'Observada en portal ABC: falta firma o validación digital en constancia de mesa.',
+      'Constancia de mesa de examen enviada desde el portal ABC.',
+    numeroTramiteAbc: 'ABC-2026-44710',
+    motivoEstado: 'Falta firma o validación digital en la constancia de mesa.',
     itemsCompletados: 3,
     conCertificado: true,
+    conComprobanteAbc: true,
   },
   {
     id: 'lic-004',
@@ -76,9 +88,12 @@ const LICENCIAS_SEED: readonly LicenciaSeed[] = [
     duracionDias: 0,
     estado: 'cargada_en_abc',
     observaciones:
-      'Día por asunto particular registrado en secretaría con comprobante N° 44819.',
+      'Día por asunto particular registrado en secretaría.',
+    numeroTramiteAbc: 'ABC-2026-44819',
+    motivoEstado: null,
     itemsCompletados: 3,
     conCertificado: false,
+    conComprobanteAbc: true,
   },
   {
     id: 'lic-005',
@@ -88,8 +103,11 @@ const LICENCIAS_SEED: readonly LicenciaSeed[] = [
     duracionDias: 4,
     estado: 'aprobada',
     observaciones: 'Licencia aprobada sin observaciones en el portal ABC.',
+    numeroTramiteAbc: 'ABC-2026-43902',
+    motivoEstado: null,
     itemsCompletados: 4,
     conCertificado: true,
+    conComprobanteAbc: true,
   },
   {
     id: 'lic-006',
@@ -100,8 +118,11 @@ const LICENCIAS_SEED: readonly LicenciaSeed[] = [
     estado: 'en_preparacion',
     observaciones:
       'Pendiente actualizar declaración de vínculo familiar en legajo ABC.',
+    numeroTramiteAbc: null,
+    motivoEstado: null,
     itemsCompletados: 1,
     conCertificado: false,
+    conComprobanteAbc: false,
   },
   {
     id: 'lic-007',
@@ -111,9 +132,12 @@ const LICENCIAS_SEED: readonly LicenciaSeed[] = [
     duracionDias: 1,
     estado: 'rechazada',
     observaciones:
-      'Rechazada por carga fuera de término; preparar descargo ante Secretaría de Asuntos Docentes.',
+      'Preparar descargo ante Secretaría de Asuntos Docentes.',
+    numeroTramiteAbc: 'ABC-2026-41205',
+    motivoEstado: 'Carga fuera de término respecto de la ventana legal de 72 hs.',
     itemsCompletados: 2,
     conCertificado: false,
+    conComprobanteAbc: false,
   },
 ];
 
@@ -187,6 +211,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         fecha_fin TEXT NOT NULL,
         estado TEXT NOT NULL,
         observaciones TEXT NOT NULL DEFAULT '',
+        numero_tramite_abc TEXT,
+        motivo_estado TEXT,
+        fecha_carga_abc TEXT,
         creada_en TEXT NOT NULL,
         actualizada_en TEXT NOT NULL
       );
@@ -211,10 +238,51 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         optimizado_en TEXT NOT NULL,
         FOREIGN KEY (licencia_id) REFERENCES licencias(id) ON DELETE CASCADE
       );
+
+      CREATE TABLE IF NOT EXISTS comprobantes_abc (
+        licencia_id TEXT PRIMARY KEY,
+        nombre_original TEXT NOT NULL,
+        nombre_optimizado TEXT NOT NULL,
+        peso_original_bytes INTEGER NOT NULL,
+        peso_optimizado_bytes INTEGER NOT NULL,
+        mime_type TEXT NOT NULL,
+        data_url TEXT NOT NULL,
+        optimizado_en TEXT NOT NULL,
+        FOREIGN KEY (licencia_id) REFERENCES licencias(id) ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS licencia_eventos (
+        id TEXT PRIMARY KEY,
+        licencia_id TEXT NOT NULL,
+        tipo TEXT NOT NULL,
+        descripcion TEXT NOT NULL,
+        nota TEXT NOT NULL DEFAULT '',
+        creado_en TEXT NOT NULL,
+        FOREIGN KEY (licencia_id) REFERENCES licencias(id) ON DELETE CASCADE
+      );
     `);
+
+    this.asegurarColumnasSeguimiento(conexion);
 
     this.db = conexion;
     this.cargarSeedInicialSiVacia(conexion);
+  }
+
+  private asegurarColumnasSeguimiento(conexion: Database.Database): void {
+    const columnas = conexion
+      .prepare('PRAGMA table_info(licencias)')
+      .all() as Array<{ name: string }>;
+    const nombres = new Set(columnas.map((columna) => columna.name));
+
+    if (!nombres.has('numero_tramite_abc')) {
+      conexion.exec('ALTER TABLE licencias ADD COLUMN numero_tramite_abc TEXT');
+    }
+    if (!nombres.has('motivo_estado')) {
+      conexion.exec('ALTER TABLE licencias ADD COLUMN motivo_estado TEXT');
+    }
+    if (!nombres.has('fecha_carga_abc')) {
+      conexion.exec('ALTER TABLE licencias ADD COLUMN fecha_carga_abc TEXT');
+    }
   }
 
   private cargarSeedInicialSiVacia(conexion: Database.Database): void {
@@ -228,8 +296,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
     const insertarLicencia = conexion.prepare(`
       INSERT INTO licencias (
-        id, escuela, tipo, fecha_inicio, fecha_fin, estado, observaciones, creada_en, actualizada_en
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, escuela, tipo, fecha_inicio, fecha_fin, estado, observaciones,
+        numero_tramite_abc, motivo_estado, fecha_carga_abc, creada_en, actualizada_en
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const insertarChecklist = conexion.prepare(`
@@ -244,6 +313,18 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
+    const insertarComprobante = conexion.prepare(`
+      INSERT INTO comprobantes_abc (
+        licencia_id, nombre_original, nombre_optimizado, peso_original_bytes,
+        peso_optimizado_bytes, mime_type, data_url, optimizado_en
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const insertarEvento = conexion.prepare(`
+      INSERT INTO licencia_eventos (id, licencia_id, tipo, descripcion, nota, creado_en)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+
     const ejecutarSeed = conexion.transaction(() => {
       const baseTiempo = Date.now();
 
@@ -255,6 +336,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         const marcaTemporal = new Date(
           baseTiempo - indice * 60 * 60 * 1000,
         ).toISOString();
+        const fechaCargaAbc = seed.numeroTramiteAbc ? marcaTemporal : null;
 
         insertarLicencia.run(
           seed.id,
@@ -264,6 +346,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
           fechaFin,
           seed.estado,
           seed.observaciones,
+          seed.numeroTramiteAbc,
+          seed.motivoEstado,
+          fechaCargaAbc,
           marcaTemporal,
           marcaTemporal,
         );
@@ -280,6 +365,15 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
           );
         });
 
+        insertarEvento.run(
+          `${seed.id}-ev-1`,
+          seed.id,
+          'creada',
+          'Licencia registrada en DocenteAlDía',
+          seed.escuela,
+          marcaTemporal,
+        );
+
         if (seed.conCertificado) {
           insertarCertificado.run(
             seed.id,
@@ -289,6 +383,46 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
             420_000,
             'image/jpeg',
             CERTIFICADO_DEMO_DATA_URL,
+            marcaTemporal,
+          );
+          insertarEvento.run(
+            `${seed.id}-ev-2`,
+            seed.id,
+            'certificado',
+            'Certificado médico optimizado y adjunto (< 2 MB)',
+            `certificado_${seed.id}_abc.jpg`,
+            marcaTemporal,
+          );
+        }
+
+        if (seed.conComprobanteAbc) {
+          insertarComprobante.run(
+            seed.id,
+            `comprobante_${seed.id}_abc.jpg`,
+            `comprobante_${seed.id}_abc.jpg`,
+            180_000,
+            95_000,
+            'image/jpeg',
+            CERTIFICADO_DEMO_DATA_URL,
+            marcaTemporal,
+          );
+          insertarEvento.run(
+            `${seed.id}-ev-3`,
+            seed.id,
+            'comprobante',
+            'Comprobante de carga en portal ABC guardado',
+            seed.numeroTramiteAbc ? `Trámite ${seed.numeroTramiteAbc}` : '',
+            marcaTemporal,
+          );
+        }
+
+        if (seed.motivoEstado) {
+          insertarEvento.run(
+            `${seed.id}-ev-4`,
+            seed.id,
+            'estado',
+            `Estado actualizado a ${seed.estado === 'observada' ? 'Observada' : 'Rechazada'}`,
+            seed.motivoEstado,
             marcaTemporal,
           );
         }

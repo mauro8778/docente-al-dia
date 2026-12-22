@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   REGLAS_POR_TIPO_LICENCIA,
   crearLicenciaSchema,
+  obtenerFechaHoyIsoArgentina,
   validarConEsquema,
   type ErrorValidacionApi,
   type LicenciaDetalle,
@@ -12,6 +13,12 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../app.module';
 import { SQLITE_PATH_TOKEN } from '../database/database.service';
+
+function desplazarFechaIso(dias: number): string {
+  const fecha = new Date(`${obtenerFechaHoyIsoArgentina()}T12:00:00.000Z`);
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
 
 describe('API Licencias (NestJS + SQLite :memory:)', () => {
   let app: NestExpressApplication;
@@ -81,8 +88,8 @@ describe('API Licencias (NestJS + SQLite :memory:)', () => {
     const payloadInvalido = {
       escuela: 'AB',
       tipo: 'medica_propia',
-      fechaInicio: '2026-12-22',
-      fechaFin: '2026-12-19',
+      fechaInicio: desplazarFechaIso(-3),
+      fechaFin: desplazarFechaIso(-5),
     };
 
     const validacionCliente = validarConEsquema(
@@ -106,14 +113,18 @@ describe('API Licencias (NestJS + SQLite :memory:)', () => {
   });
 
   it('crea, edita, actualiza checklist/estado y devuelve 404 para IDs inexistentes', async () => {
+    const fechaInicio = desplazarFechaIso(0);
+    const fechaFin = desplazarFechaIso(2);
+    const fechaFinExtendida = desplazarFechaIso(3);
+
     const resCrear = await fetch(`${baseUrl}/licencias`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         escuela: '  E.E.S. N° 99 - Tandil  ',
         tipo: 'medica_propia',
-        fechaInicio: '2026-12-20',
-        fechaFin: '2026-12-22',
+        fechaInicio,
+        fechaFin,
         observaciones: '  Control clínico inicial  ',
       }),
     });
@@ -161,8 +172,8 @@ describe('API Licencias (NestJS + SQLite :memory:)', () => {
       body: JSON.stringify({
         escuela: 'E.E.S. N° 99 - Tandil (Sede Centro)',
         tipo: 'medica_propia',
-        fechaInicio: '2026-12-20',
-        fechaFin: '2026-12-23',
+        fechaInicio,
+        fechaFin: fechaFinExtendida,
         observaciones: 'Se extendió un día de reposo',
       }),
     });

@@ -1,7 +1,16 @@
 import { BadRequestException } from '@nestjs/common';
-import { crearLicenciaSchema } from '@docente-al-dia/shared';
+import {
+  crearLicenciaSchema,
+  obtenerFechaHoyIsoArgentina,
+} from '@docente-al-dia/shared';
 import { describe, expect, it } from 'vitest';
 import { ZodValidationPipe } from './zod-validation.pipe';
+
+function desplazarFechaIso(dias: number): string {
+  const fecha = new Date(`${obtenerFechaHoyIsoArgentina()}T12:00:00.000Z`);
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
 
 describe('ZodValidationPipe (NestJS + esquema compartido)', () => {
   const pipe = new ZodValidationPipe(crearLicenciaSchema);
@@ -10,8 +19,8 @@ describe('ZodValidationPipe (NestJS + esquema compartido)', () => {
     const salida = pipe.transform({
       escuela: '  E.P. N° 8 - Quilmes ',
       tipo: 'atencion_familiar',
-      fechaInicio: '2026-12-18',
-      fechaFin: '2026-12-19',
+      fechaInicio: desplazarFechaIso(0),
+      fechaFin: desplazarFechaIso(1),
       observaciones: 'Cuidado pediátrico',
     });
 
@@ -19,22 +28,17 @@ describe('ZodValidationPipe (NestJS + esquema compartido)', () => {
   });
 
   it('lanza BadRequestException con los mismos mensajes por campo que el formulario', () => {
-    expect(() =>
-      pipe.transform({
-        escuela: 'E1',
-        tipo: 'medica_propia',
-        fechaInicio: '2026-12-22',
-        fechaFin: '2026-12-18',
-      }),
-    ).toThrow(BadRequestException);
+    const payloadInvalido = {
+      escuela: 'E1',
+      tipo: 'medica_propia',
+      fechaInicio: desplazarFechaIso(2),
+      fechaFin: desplazarFechaIso(0),
+    };
+
+    expect(() => pipe.transform(payloadInvalido)).toThrow(BadRequestException);
 
     try {
-      pipe.transform({
-        escuela: 'E1',
-        tipo: 'medica_propia',
-        fechaInicio: '2026-12-22',
-        fechaFin: '2026-12-18',
-      });
+      pipe.transform(payloadInvalido);
     } catch (err) {
       expect(err).toBeInstanceOf(BadRequestException);
       const respuesta = (err as BadRequestException).getResponse();
