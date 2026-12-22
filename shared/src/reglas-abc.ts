@@ -3,6 +3,11 @@ export const TIPOS_LICENCIA = [
   'atencion_familiar',
   'examen_estudio',
   'administrativa',
+  'accidente_trabajo',
+  'maternidad_paternidad',
+  'duelo',
+  'matrimonio',
+  'donacion_sangre',
 ] as const;
 
 export type TipoLicencia = (typeof TIPOS_LICENCIA)[number];
@@ -77,6 +82,64 @@ export const REGLAS_POR_TIPO_LICENCIA: Record<TipoLicencia, ReglaTipoLicencia> =
       'Registro del número de comprobante o solicitud interna',
     ],
   },
+  accidente_trabajo: {
+    etiqueta: 'Accidente de trabajo / ART',
+    encuadreEstatuto: 'Ley 10.579 — Art. 114 inc. a.3',
+    plazoCargaHoras: 48,
+    requiereCertificado: true,
+    checklistBase: [
+      'Denuncia de siniestro realizada ante ART y equipo directivo',
+      'Constancia de atención médica de ART con firma y sello',
+      'Número de siniestro y días de reposo indicados',
+      'Archivo optimizado en peso menor a 2 MB listo para portal ABC',
+    ],
+  },
+  maternidad_paternidad: {
+    etiqueta: 'Maternidad / Paternidad / Nacimiento',
+    encuadreEstatuto: 'Ley 10.579 — Art. 114 inc. d',
+    plazoCargaHoras: 72,
+    requiereCertificado: true,
+    checklistBase: [
+      'Certificado médico de fecha probable de parto o partida de nacimiento',
+      'Datos personales y vínculo actualizados en legajo ABC',
+      'Firma, sello y matrícula del profesional u organismo emisor',
+      'Archivo optimizado en peso menor a 2 MB listo para portal ABC',
+    ],
+  },
+  duelo: {
+    etiqueta: 'Duelo / Fallecimiento familiar',
+    encuadreEstatuto: 'Ley 10.579 — Art. 114 inc. j',
+    plazoCargaHoras: 72,
+    requiereCertificado: true,
+    checklistBase: [
+      'Certificado o acta de defunción legible',
+      'Acreditación del vínculo familiar según estatuto',
+      'Aviso inmediato a dirección o secretaría de la escuela',
+      'Archivo optimizado en peso menor a 2 MB listo para portal ABC',
+    ],
+  },
+  matrimonio: {
+    etiqueta: 'Matrimonio',
+    encuadreEstatuto: 'Ley 10.579 — Art. 114 inc. g',
+    plazoCargaHoras: 72,
+    requiereCertificado: true,
+    checklistBase: [
+      'Constancia de turno o acta de matrimonio del Registro Civil',
+      'Aviso previo al equipo directivo del establecimiento',
+      'Archivo optimizado en peso menor a 2 MB listo para portal ABC',
+    ],
+  },
+  donacion_sangre: {
+    etiqueta: 'Donación de sangre',
+    encuadreEstatuto: 'Ley 10.579 — Art. 114 inc. h',
+    plazoCargaHoras: 24,
+    requiereCertificado: true,
+    checklistBase: [
+      'Constancia oficial del banco de sangre con fecha y hora',
+      'Firma y sello de la institución sanitaria emisora',
+      'Archivo optimizado en peso menor a 2 MB listo para portal ABC',
+    ],
+  },
 };
 
 export function assertNever(valor: never): never {
@@ -106,11 +169,25 @@ export function obtenerEtiquetaTipo(tipo: TipoLicencia): string {
   return REGLAS_POR_TIPO_LICENCIA[tipo].etiqueta;
 }
 
+export function calcularDiasCorridos(
+  fechaInicio: string,
+  fechaFin: string,
+): number {
+  const inicio = new Date(`${fechaInicio}T00:00:00.000Z`).getTime();
+  const fin = new Date(`${fechaFin}T00:00:00.000Z`).getTime();
+  if (Number.isNaN(inicio) || Number.isNaN(fin) || fin < inicio) {
+    return 1;
+  }
+  return Math.round((fin - inicio) / (24 * 60 * 60 * 1000)) + 1;
+}
+
 export type EstadoPlazoCarga =
   | 'cumplido'
   | 'en_termino'
   | 'proximo_a_vencer'
-  | 'vencido';
+  | 'vencido'
+  | 'en_revision'
+  | 'cerrado';
 
 export interface ResumenPlazoCarga {
   readonly estadoPlazo: EstadoPlazoCarga;
@@ -133,6 +210,22 @@ export function calcularPlazoCarga(
   if (estado === 'cargada_en_abc' || estado === 'aprobada') {
     return {
       estadoPlazo: 'cumplido',
+      fechaLimiteIso,
+      horasRestantes,
+    };
+  }
+
+  if (estado === 'observada') {
+    return {
+      estadoPlazo: 'en_revision',
+      fechaLimiteIso,
+      horasRestantes,
+    };
+  }
+
+  if (estado === 'rechazada') {
+    return {
+      estadoPlazo: 'cerrado',
       fechaLimiteIso,
       horasRestantes,
     };

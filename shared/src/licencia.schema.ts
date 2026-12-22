@@ -15,45 +15,76 @@ function esFechaCalendarioValida(valor: string): boolean {
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString().startsWith(valor);
 }
 
-export const crearLicenciaSchema = z
-  .object({
-    escuela: z
-      .string({
-        required_error: 'La escuela es obligatoria',
-        invalid_type_error: 'La escuela debe ser un texto',
-      })
-      .trim()
-      .min(3, 'La escuela debe tener al menos 3 caracteres')
-      .max(120, 'La escuela no puede superar los 120 caracteres'),
-    tipo: z.enum(TIPOS_LICENCIA, {
-      errorMap: () => ({ message: 'Seleccioná un tipo de licencia válido' }),
+export function obtenerFechaHoyIsoArgentina(ahora: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(ahora);
+}
+
+export function obtenerFechaMinimaCreacionIso(
+  ahora: Date = new Date(),
+): string {
+  const hoyIso = obtenerFechaHoyIsoArgentina(ahora);
+  const fecha = new Date(`${hoyIso}T12:00:00.000Z`);
+  fecha.setUTCDate(fecha.getUTCDate() - 1);
+  return fecha.toISOString().slice(0, 10);
+}
+
+const baseLicenciaCamposSchema = z.object({
+  escuela: z
+    .string({
+      required_error: 'La escuela es obligatoria',
+      invalid_type_error: 'La escuela debe ser un texto',
+    })
+    .trim()
+    .min(3, 'La escuela debe tener al menos 3 caracteres')
+    .max(120, 'La escuela no puede superar los 120 caracteres'),
+  tipo: z.enum(TIPOS_LICENCIA, {
+    errorMap: () => ({ message: 'Seleccioná un tipo de licencia válido' }),
+  }),
+  fechaInicio: z
+    .string({
+      required_error: 'La fecha de inicio es obligatoria',
+      invalid_type_error: 'La fecha de inicio debe ser un texto',
+    })
+    .refine(esFechaCalendarioValida, {
+      message: 'Ingresá una fecha de inicio válida (AAAA-MM-DD)',
     }),
-    fechaInicio: z
-      .string({
-        required_error: 'La fecha de inicio es obligatoria',
-        invalid_type_error: 'La fecha de inicio debe ser un texto',
-      })
-      .refine(esFechaCalendarioValida, {
-        message: 'Ingresá una fecha de inicio válida (AAAA-MM-DD)',
-      }),
-    fechaFin: z
-      .string({
-        required_error: 'La fecha de fin es obligatoria',
-        invalid_type_error: 'La fecha de fin debe ser un texto',
-      })
-      .refine(esFechaCalendarioValida, {
-        message: 'Ingresá una fecha de fin válida (AAAA-MM-DD)',
-      }),
-    observaciones: z
-      .string({
-        invalid_type_error: 'Las observaciones deben ser un texto',
-      })
-      .trim()
-      .max(500, 'Las observaciones no pueden superar los 500 caracteres')
-      .optional()
-      .default(''),
-  })
-  .superRefine((datos, ctx) => {
+  fechaFin: z
+    .string({
+      required_error: 'La fecha de fin es obligatoria',
+      invalid_type_error: 'La fecha de fin debe ser un texto',
+    })
+    .refine(esFechaCalendarioValida, {
+      message: 'Ingresá una fecha de fin válida (AAAA-MM-DD)',
+    }),
+  observaciones: z
+    .string({
+      invalid_type_error: 'Las observaciones deben ser un texto',
+    })
+    .trim()
+    .max(500, 'Las observaciones no pueden superar los 500 caracteres')
+    .optional()
+    .default(''),
+});
+
+export const crearLicenciaSchema = baseLicenciaCamposSchema.superRefine(
+  (datos, ctx) => {
+    if (
+      esFechaCalendarioValida(datos.fechaInicio) &&
+      datos.fechaInicio < obtenerFechaMinimaCreacionIso()
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['fechaInicio'],
+        message:
+          'Solo podés cargar una licencia hasta 1 día hacia atrás (ventana de 48 hs del portal ABC)',
+      });
+    }
+
     if (
       esFechaCalendarioValida(datos.fechaInicio) &&
       esFechaCalendarioValida(datos.fechaFin) &&
@@ -65,17 +96,46 @@ export const crearLicenciaSchema = z
         message: 'La fecha de fin no puede ser anterior a la fecha de inicio',
       });
     }
-  });
+  },
+);
 
 export type CrearLicenciaInput = z.infer<typeof crearLicenciaSchema>;
 
-export const editarLicenciaSchema = crearLicenciaSchema;
+export const editarLicenciaSchema = baseLicenciaCamposSchema.superRefine(
+  (datos, ctx) => {
+    if (
+      esFechaCalendarioValida(datos.fechaInicio) &&
+      esFechaCalendarioValida(datos.fechaFin) &&
+      datos.fechaFin < datos.fechaInicio
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['fechaFin'],
+        message: 'La fecha de fin no puede ser anterior a la fecha de inicio',
+      });
+    }
+  },
+);
 export type EditarLicenciaInput = z.infer<typeof editarLicenciaSchema>;
 
 export const actualizarEstadoLicenciaSchema = z.object({
   estado: z.enum(ESTADOS_LICENCIA, {
     errorMap: () => ({ message: 'Seleccioná un estado de licencia válido' }),
   }),
+  numeroTramiteAbc: z
+    .string({
+      invalid_type_error: 'El número de trámite debe ser un texto',
+    })
+    .trim()
+    .max(60, 'El número de trámite no puede superar los 60 caracteres')
+    .optional(),
+  motivoEstado: z
+    .string({
+      invalid_type_error: 'El motivo debe ser un texto',
+    })
+    .trim()
+    .max(300, 'El motivo no puede superar los 300 caracteres')
+    .optional(),
 });
 
 export type ActualizarEstadoLicenciaInput = z.infer<
@@ -128,6 +188,72 @@ export const adjuntarCertificadoSchema = z.object({
 
 export type AdjuntarCertificadoInput = z.infer<typeof adjuntarCertificadoSchema>;
 
+export const adjuntarComprobanteAbcSchema = adjuntarCertificadoSchema.extend({
+  numeroTramiteAbc: z
+    .string({
+      invalid_type_error: 'El número de trámite debe ser un texto',
+    })
+    .trim()
+    .max(60, 'El número de trámite no puede superar los 60 caracteres')
+    .optional(),
+});
+
+export type AdjuntarComprobanteAbcInput = z.infer<
+  typeof adjuntarComprobanteAbcSchema
+>;
+
+export const TIPOS_EVENTO_LICENCIA = [
+  'creada',
+  'editada',
+  'estado',
+  'certificado',
+  'comprobante',
+] as const;
+
+export const eventoLicenciaSchema = z.object({
+  id: z.string(),
+  tipo: z.enum(TIPOS_EVENTO_LICENCIA),
+  descripcion: z.string(),
+  nota: z.string(),
+  creadoEn: z.string(),
+});
+
+export type TipoEventoLicencia = (typeof TIPOS_EVENTO_LICENCIA)[number];
+export type EventoLicencia = z.infer<typeof eventoLicenciaSchema>;
+
+export const analizarCertificadoSchema = z.object({
+  dataUrl: z
+    .string()
+    .startsWith('data:', 'El contenido del certificado a analizar es inválido'),
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], {
+    errorMap: () => ({
+      message: 'Formato no admitido para análisis (usar JPG, PNG, WebP o PDF)',
+    }),
+  }),
+  nombreOriginal: z.string().trim().max(180).optional(),
+});
+
+export type AnalizarCertificadoInput = z.infer<
+  typeof analizarCertificadoSchema
+>;
+
+export const sugerenciaCertificadoIaSchema = z.object({
+  esDocumentoValido: z.boolean(),
+  motivoRechazo: z.string().nullable(),
+  tieneFirmaOSello: z.boolean().nullable(),
+  tipo: z.enum(TIPOS_LICENCIA).nullable(),
+  escuela: z.string().nullable(),
+  fechaInicio: z.string().nullable(),
+  fechaFin: z.string().nullable(),
+  observaciones: z.string().nullable(),
+  resumen: z.string(),
+  confianza: z.enum(['alta', 'media', 'baja']),
+});
+
+export type SugerenciaCertificadoIa = z.infer<
+  typeof sugerenciaCertificadoIaSchema
+>;
+
 export const FILTROS_ESTADO_OPCIONES = ['todos', ...ESTADOS_LICENCIA] as const;
 export type FiltroEstadoLicencia = (typeof FILTROS_ESTADO_OPCIONES)[number];
 
@@ -173,8 +299,12 @@ export const licenciaSchema = z.object({
   fechaFin: z.string(),
   estado: z.enum(ESTADOS_LICENCIA),
   observaciones: z.string(),
+  numeroTramiteAbc: z.string().nullable(),
+  motivoEstado: z.string().nullable(),
+  fechaCargaAbc: z.string().nullable(),
   checklist: z.array(checklistItemSchema),
   certificado: certificadoMetadataSchema.nullable(),
+  comprobanteAbc: certificadoMetadataSchema.nullable(),
   creadaEn: z.string(),
   actualizadaEn: z.string(),
 });
@@ -183,6 +313,8 @@ export type Licencia = z.infer<typeof licenciaSchema>;
 
 export const licenciaDetalleSchema = licenciaSchema.extend({
   certificado: certificadoDetalleSchema.nullable(),
+  comprobanteAbc: certificadoDetalleSchema.nullable(),
+  historial: z.array(eventoLicenciaSchema),
 });
 
 export type LicenciaDetalle = z.infer<typeof licenciaDetalleSchema>;

@@ -6,17 +6,25 @@ import {
   crearLicenciaSchema,
   filtrosLicenciasSchema,
   obtenerEtiquetaEstado,
+  obtenerFechaHoyIsoArgentina,
   respuestaPaginadaLicenciasSchema,
+  sugerenciaCertificadoIaSchema,
   validarConEsquema,
 } from './index';
+
+function desplazarFechaIso(dias: number): string {
+  const fecha = new Date(`${obtenerFechaHoyIsoArgentina()}T12:00:00.000Z`);
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
 
 describe('Esquema compartido de licencias ABC', () => {
   it('acepta una licencia médica válida y normaliza espacios', () => {
     const resultado = validarConEsquema(crearLicenciaSchema, {
       escuela: '  E.E.S. N° 14 - La Plata  ',
       tipo: 'medica_propia',
-      fechaInicio: '2026-12-18',
-      fechaFin: '2026-12-20',
+      fechaInicio: desplazarFechaIso(0),
+      fechaFin: desplazarFechaIso(2),
       observaciones: '  Reposo por cuadro gripal  ',
     });
 
@@ -31,8 +39,8 @@ describe('Esquema compartido de licencias ABC', () => {
     const resultado = validarConEsquema(crearLicenciaSchema, {
       escuela: 'AB',
       tipo: 'medica_propia',
-      fechaInicio: '2026-12-20',
-      fechaFin: '2026-12-18',
+      fechaInicio: desplazarFechaIso(2),
+      fechaFin: desplazarFechaIso(0),
     });
 
     expect(resultado.exito).toBe(false);
@@ -41,6 +49,22 @@ describe('Esquema compartido de licencias ABC', () => {
         escuela: 'La escuela debe tener al menos 3 caracteres',
         fechaFin: 'La fecha de fin no puede ser anterior a la fecha de inicio',
       });
+    }
+  });
+
+  it('rechaza crear licencias con fecha de inicio anterior a ayer', () => {
+    const resultado = validarConEsquema(crearLicenciaSchema, {
+      escuela: 'E.E.S. N° 14 - La Plata',
+      tipo: 'medica_propia',
+      fechaInicio: desplazarFechaIso(-3),
+      fechaFin: desplazarFechaIso(-1),
+    });
+
+    expect(resultado.exito).toBe(false);
+    if (!resultado.exito) {
+      expect(resultado.errores.fechaInicio).toBe(
+        'Solo podés cargar una licencia hasta 1 día hacia atrás (ventana de 48 hs del portal ABC)',
+      );
     }
   });
 
@@ -93,6 +117,39 @@ describe('Esquema compartido de licencias ABC', () => {
 
     expect(resumen.estadoPlazo).toBe('proximo_a_vencer');
     expect(resumen.horasRestantes).toBe(12);
+
+    const resumenObservada = calcularPlazoCarga(
+      '2026-12-10',
+      'examen_estudio',
+      'observada',
+      ahoraProximoAVencer,
+    );
+    expect(resumenObservada.estadoPlazo).toBe('en_revision');
+
+    const resumenRechazada = calcularPlazoCarga(
+      '2026-12-10',
+      'examen_estudio',
+      'rechazada',
+      ahoraProximoAVencer,
+    );
+    expect(resumenRechazada.estadoPlazo).toBe('cerrado');
+  });
+
+  it('valida la sugerencia estructurada devuelta por Gemini IA', () => {
+    const sugerencia = validarConEsquema(sugerenciaCertificadoIaSchema, {
+      esDocumentoValido: true,
+      motivoRechazo: null,
+      tieneFirmaOSello: true,
+      tipo: 'medica_propia',
+      escuela: 'E.E.S. N° 14 - La Plata',
+      fechaInicio: '2026-12-21',
+      fechaFin: '2026-12-23',
+      observaciones: 'Reposo 72 hs. Matrícula visible.',
+      resumen: 'Certificado médico por 3 días de reposo.',
+      confianza: 'alta',
+    });
+
+    expect(sugerencia.exito).toBe(true);
   });
 
   it('valida la respuesta paginada de licencias en runtime con Zod', () => {
@@ -106,6 +163,9 @@ describe('Esquema compartido de licencias ABC', () => {
           fechaFin: '2026-12-22',
           estado: 'en_preparacion',
           observaciones: '',
+          numeroTramiteAbc: null,
+          motivoEstado: null,
+          fechaCargaAbc: null,
           checklist: [
             {
               id: 'chk-1',
@@ -114,6 +174,7 @@ describe('Esquema compartido de licencias ABC', () => {
             },
           ],
           certificado: null,
+          comprobanteAbc: null,
           creadaEn: '2026-12-20T10:00:00.000Z',
           actualizadaEn: '2026-12-20T10:00:00.000Z',
         },
