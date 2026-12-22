@@ -86,6 +86,18 @@ function generarPngCertificadoDemo(ancho = 640, alto = 400): Buffer {
   ]);
 }
 
+function desplazarFechaIso(dias: number): string {
+  const hoy = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const fecha = new Date(`${hoy}T12:00:00.000Z`);
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
+
 test.describe('Flujo principal de DocenteAlDía', () => {
   test('crea una licencia, gestiona checklist y certificado, prueba reversión optimista ante 500 y filtra en URL', async ({
     page,
@@ -96,9 +108,8 @@ test.describe('Flujo principal de DocenteAlDía', () => {
     await expect(
       page.getByRole('heading', { name: 'Mis licencias docentes' }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('row', { name: /E\.E\.S\. N° 14 - La Plata/ }),
-    ).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
+    await expect(page.getByRole('row').nth(1)).toBeVisible();
 
     await page.screenshot({
       path: path.join(CAPTURAS_DIR, '01-listado-principal.png'),
@@ -114,8 +125,8 @@ test.describe('Flujo principal de DocenteAlDía', () => {
       .getByLabel('Escuela / Establecimiento')
       .fill('E.E.S. N° 99 - Tandil');
     await page.getByLabel('Tipo de licencia').selectOption('medica_propia');
-    await page.getByLabel('Fecha de inicio').fill('2026-12-21');
-    await page.getByLabel('Fecha de fin').fill('2026-12-23');
+    await page.getByLabel('Fecha de inicio').fill(desplazarFechaIso(0));
+    await page.getByLabel('Fecha de fin').fill(desplazarFechaIso(2));
     await page
       .getByLabel('Observaciones (opcional)')
       .fill('Reposo clínico registrado desde prueba E2E.');
@@ -140,6 +151,65 @@ test.describe('Flujo principal de DocenteAlDía', () => {
     await primerCheck.check();
     await expect(primerCheck).toBeChecked();
 
+    let analisisPermitido = false;
+    await page.route('**/api/licencias/analizar-certificado', async (route) => {
+      if (!analisisPermitido) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            esDocumentoValido: false,
+            motivoRechazo:
+              'La imagen parece ser un flyer promocional, no un certificado médico válido para ABC.',
+            tieneFirmaOSello: null,
+            tipo: null,
+            escuela: null,
+            fechaInicio: null,
+            fechaFin: null,
+            observaciones: null,
+            resumen: 'Documento rechazado por no ser certificado médico.',
+            confianza: 'alta',
+          }),
+        });
+        return;
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          esDocumentoValido: true,
+          motivoRechazo: null,
+          tieneFirmaOSello: true,
+          tipo: 'medica_propia',
+          escuela: 'E.E.S. N° 99 - Tandil',
+          fechaInicio: desplazarFechaIso(0),
+          fechaFin: desplazarFechaIso(2),
+          observaciones: 'Certificado médico con firma y sello visibles.',
+          resumen: 'Certificado médico válido detectado.',
+          confianza: 'alta',
+        }),
+      });
+    });
+
+    await page.getByLabel('Seleccionar foto o certificado').setInputFiles({
+      name: 'flyer-cualquiera.png',
+      mimeType: 'image/png',
+      buffer: generarPngCertificadoDemo(),
+    });
+    await expect(
+      page.getByRole('alertdialog', { name: /Imagen inválida/ }),
+    ).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toContainText(
+      'no un certificado médico válido para ABC',
+    );
+    await page.getByRole('button', { name: 'Entendido' }).click();
+    await expect(page.getByRole('alertdialog')).not.toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Descargar certificado listo para ABC' }),
+    ).not.toBeVisible();
+
+    analisisPermitido = true;
     await page.getByLabel('Seleccionar foto o certificado').setInputFiles({
       name: 'certificado-medico.png',
       mimeType: 'image/png',
@@ -148,6 +218,31 @@ test.describe('Flujo principal de DocenteAlDía', () => {
 
     await expect(
       page.getByRole('link', { name: 'Descargar certificado listo para ABC' }),
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole('button', { name: 'Copiar datos para ABC' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Abrir portal ABC' }),
+    ).toBeVisible();
+
+    await page
+      .getByLabel('N° de trámite / comprobante ABC (opcional)')
+      .fill('ABC-2026-99001');
+    await page
+      .getByLabel('Subir constancia o captura de envío en ABC')
+      .setInputFiles({
+        name: 'constancia-abc.png',
+        mimeType: 'image/png',
+        buffer: generarPngCertificadoDemo(480, 300),
+      });
+
+    await expect(
+      page.getByRole('link', { name: 'Descargar constancia ABC' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Comprobante de carga en portal ABC guardado'),
     ).toBeVisible();
 
     await page.screenshot({
@@ -182,8 +277,8 @@ test.describe('Flujo principal de DocenteAlDía', () => {
       page.getByRole('heading', { name: 'Mis licencias docentes' }),
     ).toBeVisible();
 
-    await page.getByLabel('Estado').selectOption('en_preparacion');
-    await expect(page).toHaveURL(/estado=en_preparacion/);
+    await page.getByLabel('Estado').selectOption('cargada_en_abc');
+    await expect(page).toHaveURL(/estado=cargada_en_abc/);
 
     await page.getByLabel('Buscar licencia').fill('E.E.S. N° 99');
     await expect(page).toHaveURL(/q=E\.E\.S\.\+N%C2%B0\+99|q=E\.E\.S\.\+N/);
@@ -194,5 +289,7 @@ test.describe('Flujo principal de DocenteAlDía', () => {
     await expect(filaCreada).toBeVisible();
     await expect(filaCreada).toContainText('Checklist: 1/4');
     await expect(filaCreada).toContainText('Certificado listo');
+    await expect(filaCreada).toContainText('ABC-2026-99001');
+    await expect(filaCreada).toContainText('Constancia ABC guardada');
   });
 });

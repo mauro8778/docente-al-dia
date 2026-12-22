@@ -39,6 +39,16 @@ function obtenerTextoYClase(
         texto: `Vencido (hace ${Math.abs(resumen.horasRestantes)} hs)`,
         clase: 'badge-plazo badge-plazo--vencido',
       };
+    case 'en_revision':
+      return {
+        texto: 'En revisión ABC',
+        clase: 'badge-plazo badge-plazo--en-revision',
+      };
+    case 'cerrado':
+      return {
+        texto: 'Trámite cerrado',
+        clase: 'badge-plazo badge-plazo--cerrado',
+      };
     default:
       return assertNever(resumen.estadoPlazo);
   }

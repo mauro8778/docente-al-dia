@@ -160,6 +160,23 @@ export async function optimizarCertificadoParaAbc(
       blobElegido = candidato;
 
       if (candidato.size <= PESO_MAXIMO_CERTIFICADO_BYTES) {
+        const mantenerOriginal =
+          (archivo.type === 'image/jpeg' || archivo.type === 'image/webp') &&
+          archivo.size <= PESO_MAXIMO_CERTIFICADO_BYTES &&
+          candidato.size >= archivo.size;
+
+        if (mantenerOriginal) {
+          const dataUrlOriginal = await leerBlobComoDataUrl(archivo);
+          return {
+            nombreOriginal: archivo.name.slice(0, 180) || 'certificado.jpg',
+            nombreOptimizado: construirNombreOptimizado(archivo.name),
+            pesoOriginalBytes: archivo.size,
+            pesoOptimizadoBytes: archivo.size,
+            mimeType: archivo.type === 'image/webp' ? 'image/webp' : 'image/jpeg',
+            dataUrl: dataUrlOriginal,
+          };
+        }
+
         const dataUrl = await leerBlobComoDataUrl(candidato);
         return {
           nombreOriginal: archivo.name.slice(0, 180) || 'certificado.jpg',

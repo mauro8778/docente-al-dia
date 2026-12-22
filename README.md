@@ -46,16 +46,18 @@ En la rutina docente bonaerense, tramitar una licencia implica cumplir plazos co
 ## Alcance del MVP vs. próximas etapas
 
 ### Qué entró en este MVP
-- **Listado paginado y filtrable en la URL** (`/?estado=...&q=...&page=...`) con debounce en búsqueda, `AbortController` para descartar respuestas obsoletas y estados explícitos de carga, error (con reintento) y vacío.
-- **Creación y edición de licencias** con validación compartida (Zod en cliente y servidor) e indicadores de plazo de carga ABC según tipo de licencia.
-- **Detalle con checklist guiado y selector de estado** con actualización optimista inmediata, reversión automática por ítem ante fallos (`500`) y aviso accesible (`role="alert"`).
-- **Preparación de certificado para ABC** mediante compresión progresiva en `<canvas>` en el navegador (< 2 MB), vista previa, cálculo de ahorro de peso y descarga lista para subir al portal.
+- **Listado paginado y filtrable en la URL** (`/?estado=...&q=...&page=...`) con debounce en búsqueda (por escuela, observaciones, tipo o **N° de trámite ABC**), `AbortController` para descartar respuestas obsoletas y estados explícitos de carga, error (con reintento) y vacío.
+- **Creación y edición de licencias** con validación compartida (Zod en cliente y servidor), indicadores de plazo de carga ABC según tipo de licencia y **pre-carga opcional de datos desde la foto del certificado con Gemini IA** (si el servidor tiene `GEMINI_API_KEY` configurada).
+- **Vista de detalle guiada en 3 pasos claros:**
+  1. **Preparar requisitos y certificado médico:** checklist interactivo (optimista + reversión automática por ítem ante fallos `500` con `role="alert"`) y compresor de certificado en `<canvas>` por debajo de 2 MB listo para subir a ABC.
+  2. **Cargar en ABC y guardar tu constancia:** resumen copiable en 1 clic (escuela, encuadre Ley 10.579, fechas, días corridos y archivo), enlace directo a `abc.gob.ar`, registro de **N° de trámite ABC** y resguardo de la **captura o PDF de constancia de envío** (al subirla, la licencia pasa automáticamente a `cargada_en_abc`).
+  3. **Seguimiento e historial del trámite:** cambio de estado optimista, **motivo de observación o rechazo**, y **línea de tiempo cronológica** persistida en SQLite (`licencia_eventos`).
 - **Accesibilidad 100 % por teclado** (`<button>`, `<label>`, `<select>`, `:focus-visible`, `aria-invalid`, `aria-describedby` y gestión de foco).
 - **Suite completa de pruebas** (unitarias, componentes, integración HTTP sobre SQLite `:memory:` y E2E con Playwright) + CI en GitHub Actions.
 
-### Qué quedó para después
+### Qué quedó para después (y por qué)
+- **Automatización o login directo al portal ABC:** el portal oficial no expone una API pública y requiere credenciales personales del docente; por seguridad no se piden contraseñas externas. Por eso el MVP resuelve el flujo completo **antes, durante y después** de la carga (ficha copiable + constancia + N° de trámite + historial).
 - Autenticación real de docentes (login con JWT en cookie `httpOnly` y aislamiento multi-usuario).
-- Lectura automática (OCR) de certificados médicos para pre-cargar días de reposo y matrícula.
 - Recordatorios proactivos por correo electrónico o WhatsApp antes del vencimiento del plazo de carga.
 - Panel de equipo directivo / secretaría escolar y exportación de reportes.
 
@@ -78,6 +80,7 @@ En la rutina docente bonaerense, tramitar una licencia implica cumplir plazos co
       -H "x-simular-error: true" \
       -d '{"estado":"aprobada"}'
     ```
+- **Configuración opcional de IA (`GEMINI_API_KEY`):** el endpoint `POST /api/licencias/analizar-certificado` usa `@google/genai` (por defecto `gemini-2.5-flash`) para sugerir datos del formulario desde la foto del certificado. Si la variable `GEMINI_API_KEY` no está definida en el servidor, devuelve `503` con un mensaje claro y todo el resto de la aplicación funciona normalmente.
 - **Puertos locales:** Vite corre en `5173` y NestJS en `4000` (configurable por `PORT`) para evitar colisiones habituales con el puerto `3000`/`3001`.
 
 ---
@@ -132,6 +135,7 @@ Este proyecto se desarrolló asistido por **Antigravity** bajo una planificació
   3. **Identidad de dominio y estado `rechazada`:** se consolidó la marca y los paquetes bajo `@docente-al-dia/*` (`DocenteAlDía`) y se incorporó el estado `rechazada` dentro de `ESTADOS_LICENCIA` (verificado en compilación con `assertNever`), contemplando el escenario real que deriva en descuentos salariales en PBA.
   4. **Stack y puertos locales:** se mantuvo NestJS + SQLite embebido con auto-seed para priorizar arranque sin Docker, y se configuró el backend en el puerto `4000` (en lugar de `3000`/`3001`) para convivir con servicios locales sin conflictos.
   5. **Validación runtime de respuestas HTTP sin `as`:** se rechazó cualquier casteo `await res.json() as T` en el cliente; `pedirJson` parsea el cuerpo como `unknown` y lo valida con esquemas Zod compartidos.
+  6. **Rediseño de la vista de detalle y seguimiento real de ABC:** la primera versión se sentía centrada solo en comprimir la foto del certificado y mezclaba el switch técnico `Simular fallo del servidor (500)` en el medio del flujo docente. Se reorganizó en **3 pasos claros** (Preparar → Cargar en ABC y guardar constancia → Seguimiento e historial), se movió el switch técnico al pie y se sumaron N° de trámite, motivo de observación/rechazo, resguardo del comprobante de envío e historial en SQLite.
 
 ---
 

@@ -1,10 +1,15 @@
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   PESO_MAXIMO_CERTIFICADO_BYTES,
+  type AdjuntarCertificadoInput,
   type CertificadoDetalle,
   type LicenciaDetalle,
 } from '@docente-al-dia/shared';
-import { adjuntarCertificado } from '../api/licencias.api';
+import { ApiError } from '../api/http';
+import {
+  adjuntarCertificado,
+  analizarCertificado,
+} from '../api/licencias.api';
 import {
   calcularPorcentajeAhorro,
   formatearBytes,
@@ -27,6 +32,63 @@ export function CertificadoUploader({
   const [procesando, setProcesando] = useState(false);
   const [mensajeEstado, setMensajeEstado] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
+  const [modalRechazo, setModalRechazo] = useState<{
+    readonly motivo: string;
+    readonly archivoPendiente: AdjuntarCertificadoInput;
+  } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const botonCerrarModalRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!modalRechazo) {
+      return;
+    }
+    botonCerrarModalRef.current?.focus();
+
+    function manejarTecla(evento: KeyboardEvent): void {
+      if (evento.key === 'Escape') {
+        setModalRechazo(null);
+        inputRef.current?.focus();
+      }
+    }
+
+    window.addEventListener('keydown', manejarTecla);
+    return () => {
+      window.removeEventListener('keydown', manejarTecla);
+    };
+  }, [modalRechazo]);
+
+  function cerrarModalRechazo(): void {
+    setModalRechazo(null);
+    inputRef.current?.focus();
+  }
+
+  async function permitirEnModoDemo(): Promise<void> {
+    if (!modalRechazo) {
+      return;
+    }
+    const { archivoPendiente } = modalRechazo;
+    setModalRechazo(null);
+    setMensajeError(null);
+    setMensajeEstado('Guardando certificado en modo demostración...');
+    setProcesando(true);
+    try {
+      const actualizada = await adjuntarCertificado(licenciaId, archivoPendiente);
+      onCertificadoGuardado(actualizada);
+      setMensajeEstado(
+        `Certificado guardado en modo demostración (${formatearBytes(archivoPendiente.pesoOriginalBytes)} → ${formatearBytes(archivoPendiente.pesoOptimizadoBytes)}).`,
+      );
+    } catch (error: unknown) {
+      setMensajeEstado(null);
+      setMensajeError(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos guardar el certificado.',
+      );
+    } finally {
+      setProcesando(false);
+    }
+  }
 
   async function manejarArchivo(
     evento: ChangeEvent<HTMLInputElement>,
@@ -43,10 +105,45 @@ export function CertificadoUploader({
 
     try {
       const optimizado = await optimizarCertificadoParaAbc(archivo);
+      let advertenciaVerificacion: string | null = null;
+
+      if (requiereCertificado) {
+        setMensajeEstado('Verificando que sea un certificado válido con IA...');
+        try {
+          const analisis = await analizarCertificado({
+            dataUrl: optimizado.dataUrl,
+            mimeType: optimizado.mimeType,
+            nombreOriginal: optimizado.nombreOriginal,
+          });
+
+          if (!analisis.esDocumentoValido) {
+            const motivo =
+              analisis.motivoRechazo ??
+              'El archivo no parece ser un certificado médico ni una constancia válida para el portal ABC. No fue guardado.';
+            setMensajeEstado(null);
+            setMensajeError(motivo);
+            setModalRechazo({ motivo, archivoPendiente: optimizado });
+            return;
+          }
+
+          if (analisis.tieneFirmaOSello === false) {
+            advertenciaVerificacion =
+              ' Atención: no distinguimos firma o sello legible; revisalo antes de subirlo a ABC.';
+          }
+        } catch (errorAnalisis: unknown) {
+          if (errorAnalisis instanceof ApiError && errorAnalisis.status === 503) {
+            advertenciaVerificacion =
+              ' (Guardado sin verificación visual de contenido porque GEMINI_API_KEY no está configurada.)';
+          } else {
+            throw errorAnalisis;
+          }
+        }
+      }
+
       const actualizada = await adjuntarCertificado(licenciaId, optimizado);
       onCertificadoGuardado(actualizada);
       setMensajeEstado(
-        `Certificado listo para ABC (${formatearBytes(optimizado.pesoOriginalBytes)} → ${formatearBytes(optimizado.pesoOptimizadoBytes)}).`,
+        `Certificado listo para ABC (${formatearBytes(optimizado.pesoOriginalBytes)} → ${formatearBytes(optimizado.pesoOptimizadoBytes)}).${advertenciaVerificacion ?? ''}`,
       );
     } catch (error: unknown) {
       setMensajeEstado(null);
@@ -81,6 +178,7 @@ export function CertificadoUploader({
           Seleccionar foto o certificado
         </label>
         <input
+          ref={inputRef}
           id="input-certificado"
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -140,6 +238,54 @@ export function CertificadoUploader({
       ) : (
         <p className="celda-meta">Todavía no hay ningún certificado adjunto.</p>
       )}
+
+      {modalRechazo ? (
+        <div
+          className="modal-fondo"
+          onClick={(evento) => {
+            if (evento.target === evento.currentTarget) {
+              cerrarModalRechazo();
+            }
+          }}
+        >
+          <div
+            className="modal-alerta"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="modal-rechazo-titulo"
+            aria-describedby="modal-rechazo-descripcion"
+          >
+            <h4 id="modal-rechazo-titulo">
+              Imagen inválida · No es un certificado
+            </h4>
+            <p id="modal-rechazo-descripcion" className="modal-alerta-texto">
+              {modalRechazo.motivo}
+            </p>
+            <p className="celda-meta">
+              El archivo <strong>no fue guardado</strong>. Subí una foto clara o
+              PDF del certificado médico o constancia oficial correspondiente a
+              tu licencia.
+            </p>
+            <div className="modal-alerta-acciones">
+              <button
+                type="button"
+                className="btn-secundario"
+                onClick={() => void permitirEnModoDemo()}
+              >
+                Usar igual (modo demo)
+              </button>
+              <button
+                ref={botonCerrarModalRef}
+                type="button"
+                className="btn-primario"
+                onClick={cerrarModalRechazo}
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

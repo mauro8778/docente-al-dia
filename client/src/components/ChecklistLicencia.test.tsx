@@ -26,8 +26,13 @@ function crearLicenciaRespuesta(items: readonly ChecklistItem[]): LicenciaDetall
     fechaFin: '2026-12-23',
     estado: 'en_preparacion',
     observaciones: '',
+    numeroTramiteAbc: null,
+    motivoEstado: null,
+    fechaCargaAbc: null,
     checklist: [...items],
     certificado: null,
+    comprobanteAbc: null,
+    historial: [],
     creadaEn: '2026-12-21T08:00:00.000Z',
     actualizadaEn: '2026-12-21T08:00:00.000Z',
   };

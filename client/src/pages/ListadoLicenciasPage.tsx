@@ -172,7 +172,16 @@ export function ListadoLicenciasPage(): JSX.Element {
                             : regla.requiereCertificado
                               ? 'Sin certificado'
                               : 'Sin adjunto obligatorio'}
+                          {licencia.numeroTramiteAbc
+                            ? ` · Trámite ${licencia.numeroTramiteAbc}`
+                            : ''}
+                          {licencia.comprobanteAbc ? ' · Constancia ABC guardada' : ''}
                         </div>
+                        {licencia.motivoEstado ? (
+                          <div className="celda-meta texto-error">
+                            Motivo: {licencia.motivoEstado}
+                          </div>
+                        ) : null}
                       </td>
                       <td>
                         <div>{obtenerEtiquetaTipo(licencia.tipo)}</div>

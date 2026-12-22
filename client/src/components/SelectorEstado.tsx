@@ -10,6 +10,8 @@ import { cambiarEstado } from '../api/licencias.api';
 interface PropsSelectorEstado {
   readonly licenciaId: string;
   readonly estadoActual: EstadoLicencia;
+  readonly numeroTramiteInicial?: string | null;
+  readonly motivoEstadoInicial?: string | null;
   readonly simularError: boolean;
   readonly onEstadoConfirmado?: (licencia: LicenciaDetalle) => void;
 }
@@ -21,32 +23,61 @@ function esEstadoValido(valor: string): valor is EstadoLicencia {
 export function SelectorEstado({
   licenciaId,
   estadoActual,
+  numeroTramiteInicial = null,
+  motivoEstadoInicial = null,
   simularError,
   onEstadoConfirmado,
 }: PropsSelectorEstado): JSX.Element {
   const [estadoSeleccionado, setEstadoSeleccionado] =
     useState<EstadoLicencia>(estadoActual);
+  const [numeroTramite, setNumeroTramite] = useState(
+    numeroTramiteInicial ?? '',
+  );
+  const [motivoEstado, setMotivoEstado] = useState(motivoEstadoInicial ?? '');
+  const [guardandoSeguimiento, setGuardandoSeguimiento] = useState(false);
   const [avisoError, setAvisoError] = useState<string | null>(null);
+  const [avisoExito, setAvisoExito] = useState<string | null>(null);
 
-  async function manejarCambioEstado(nuevoValor: string): Promise<void> {
-    if (!esEstadoValido(nuevoValor)) {
-      return;
-    }
+  const requiereMotivo =
+    estadoSeleccionado === 'observada' || estadoSeleccionado === 'rechazada';
 
-    const valorAnterior = estadoSeleccionado;
+  async function guardarEstado(
+    nuevoEstado: EstadoLicencia,
+    valorAnterior: EstadoLicencia,
+  ): Promise<void> {
     setAvisoError(null);
-    setEstadoSeleccionado(nuevoValor);
+    setAvisoExito(null);
+    setEstadoSeleccionado(nuevoEstado);
 
     try {
-      const actualizada = await cambiarEstado(licenciaId, nuevoValor, {
+      const actualizada = await cambiarEstado(licenciaId, nuevoEstado, {
         simularError,
+        numeroTramiteAbc: numeroTramite.trim(),
+        motivoEstado: motivoEstado.trim(),
       });
       onEstadoConfirmado?.(actualizada);
+      setAvisoExito('Estado y seguimiento actualizados.');
     } catch {
       setEstadoSeleccionado(valorAnterior);
       setAvisoError(
         'No pudimos cambiar el estado en el servidor. Volvimos al estado anterior.',
       );
+    }
+  }
+
+  async function manejarCambioEstado(nuevoValor: string): Promise<void> {
+    if (!esEstadoValido(nuevoValor)) {
+      return;
+    }
+    await guardarEstado(nuevoValor, estadoSeleccionado);
+  }
+
+  async function manejarGuardarSeguimiento(): Promise<void> {
+    setGuardandoSeguimiento(true);
+    try {
+      await guardarEstado(estadoSeleccionado, estadoSeleccionado);
+    } finally {
+      setGuardandoSeguimiento(false);
     }
   }
 
@@ -75,6 +106,51 @@ export function SelectorEstado({
           {obtenerEtiquetaEstado(estadoSeleccionado)}
         </span>
       </div>
+
+      <div className="campos-seguimiento">
+        <div className="campo">
+          <label htmlFor="selector-tramite-abc">N° de trámite ABC</label>
+          <input
+            id="selector-tramite-abc"
+            type="text"
+            value={numeroTramite}
+            placeholder="Ej: ABC-2026-44819"
+            onChange={(evento) => setNumeroTramite(evento.target.value)}
+          />
+        </div>
+
+        {requiereMotivo ? (
+          <div className="campo">
+            <label htmlFor="selector-motivo-estado">
+              Motivo de observación o rechazo
+            </label>
+            <input
+              id="selector-motivo-estado"
+              type="text"
+              value={motivoEstado}
+              placeholder="Ej: Sello médico ilegible o fuera de término"
+              onChange={(evento) => setMotivoEstado(evento.target.value)}
+            />
+          </div>
+        ) : null}
+
+        <div>
+          <button
+            type="button"
+            className="btn-secundario"
+            disabled={guardandoSeguimiento}
+            onClick={() => void manejarGuardarSeguimiento()}
+          >
+            {guardandoSeguimiento ? 'Guardando...' : 'Guardar datos de seguimiento'}
+          </button>
+        </div>
+      </div>
+
+      {avisoExito ? (
+        <p role="status" className="aviso-estado">
+          {avisoExito}
+        </p>
+      ) : null}
 
       {avisoError ? (
         <p role="alert" className="texto-error aviso-alerta">

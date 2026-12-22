@@ -9,10 +9,10 @@ Bienvenido/a a **DocenteAlDía**, la herramienta pensada para ayudarte a prepara
 Cuando necesitás pedir una licencia (por enfermedad propia, cuidado de familiar, examen o asunto particular), el portal ABC exige cumplir un **plazo de carga** (24, 48 o 72 horas según el tipo), tener la **documentación completa** y adjuntar certificados que **pesen menos de 2 MB**.
 
 Con **DocenteAlDía** podés:
-- Tener todas tus licencias ordenadas en un solo lugar, con su estado actual y el plazo restante para cargarlas en ABC.
-- Ver una lista de requisitos (checklist) adaptada al tipo de licencia que elegiste.
-- Comprimir automáticamente una foto de tu certificado médico desde el navegador para que pese menos de 2 MB y quede lista para subir a ABC.
-- Editar los datos de una licencia, filtrar por estado y buscar por escuela u observaciones.
+- Tener todas tus licencias ordenadas en un solo lugar, con su estado actual, N° de trámite ABC y el plazo restante para cargarlas.
+- Seguir un flujo claro en **3 pasos**: preparar requisitos y certificado médico, cargar en ABC con datos listos para copiar y guardar tu constancia de envío, y llevar el seguimiento con historial de movimientos.
+- Comprimir automáticamente una foto de tu certificado médico (y también de la constancia de envío en ABC) para que pese menos de 2 MB.
+- Editar los datos de una licencia, filtrar por estado y buscar por escuela, observaciones o **N° de trámite ABC**.
 
 ---
 
@@ -34,7 +34,7 @@ Al entrar a **DocenteAlDía** ves la pantalla **Mis licencias docentes**:
 
 Desde acá podés:
 - **Revisar el plazo de carga en ABC** de cada licencia (`En término`, `Próximo a vencer`, `Vencido` o `Plazo cumplido`).
-- **Buscar** escribiendo en el cuadro **Buscar licencia** (podés escribir el nombre de la escuela, parte de tus observaciones o el tipo de licencia).
+- **Buscar** escribiendo en el cuadro **Buscar licencia** (podés escribir el nombre de la escuela, parte de tus observaciones, el tipo de licencia o el **N° de trámite ABC**).
 - **Filtrar por estado** usando el menú **Estado** (`Todos los estados`, `En preparación`, `Lista para subir a ABC`, `Cargada en ABC`, `Aprobada`, `Observada` o `Rechazada`).
 - **Cambiar de página** con los botones **Anterior** y **Siguiente** al pie de la tabla.
 - **Limpiar filtros** haciendo clic en el botón **Limpiar filtros** para volver a ver toda la lista.
@@ -58,21 +58,23 @@ Si algún dato falta o es incorrecto (por ejemplo, si la fecha de fin es anterio
 
 ---
 
-### 3. Completar el checklist, cambiar el estado y preparar el certificado para ABC
+### 3. Detalle de la licencia en 3 pasos claros
 
-Al guardar una licencia nueva (o al hacer clic en **Ver detalle** en cualquier fila del listado), entrás al detalle de esa licencia:
+Al guardar una licencia nueva (o al hacer clic en **Ver detalle** en cualquier fila del listado), entrás al detalle de esa licencia. Arriba ves el resumen completo (**Estado actual**, **Período**, **Plazo de carga ABC**, **N° de trámite ABC** y, si fue observada o rechazada, el motivo) y una barra de progreso con los 3 pasos:
 
-![Detalle de licencia con selector de estado, checklist y certificado comprimido para ABC](docs/capturas/03-detalle-checklist-y-certificado.png)
+![Detalle de licencia organizado en 3 pasos: preparar, cargar en ABC y seguimiento](docs/capturas/03-detalle-checklist-y-certificado.png)
 
-En esta pantalla podés hacer cuatro acciones:
+1. **Paso 1 · Preparar requisitos y certificado médico**
+   - En **Checklist previo para portal ABC**, tildá cada requisito a medida que verificás la firma, el sello, el DNI o la constancia. Cada tilde se guarda al instante.
+   - En **Certificado para portal ABC**, hacé clic en **Seleccionar foto o certificado** (`JPG`, `PNG`, `WebP` o `PDF` menor a 2 MB). Si es una foto, **DocenteAlDía** la comprime automáticamente por debajo de **2 MB** y habilita **Descargar certificado listo para ABC**.
+2. **Paso 2 · Cargar en ABC y guardar tu constancia**
+   - En **Asistente de carga y comprobante ABC**, hacé clic en **Copiar datos para ABC** para copiar el resumen ya armado (escuela, encuadre de la Ley 10.579, fechas, días corridos y nombre de archivo) y abrí el portal con **Abrir portal ABC**.
+   - Cuando termines la carga en el portal oficial, anotá el **N° de trámite / comprobante ABC** y subí la captura o PDF en **Subir constancia o captura de envío en ABC**. Al guardarla, la licencia pasa automáticamente a *Cargada en ABC*.
+3. **Paso 3 · Seguimiento e historial del trámite**
+   - En **Estado del trámite en ABC**, actualizá el estado cuando ABC responda; también podés cargar o corregir el **N° de trámite ABC** y, si el estado es *Observada* o *Rechazada*, escribir el **Motivo de observación o rechazo**.
+   - En **Historial y seguimiento del trámite**, queda guardado el registro cronológico de cada movimiento (creación, edición, certificado adjunto, constancia ABC y cambios de estado).
 
-1. **Editar los datos principales:** hacé clic en **Editar datos** arriba a la derecha si necesitás corregir la escuela, el tipo de licencia, las fechas o las observaciones.
-2. **Actualizar el estado del trámite en ABC:** en **Estado del trámite en ABC**, elegí el estado actual en la lista desplegable **Estado actual** (por ejemplo, pasar de *En preparación* a *Lista para subir a ABC* o *Cargada en ABC*).
-3. **Marcar los requisitos del checklist:** en **Checklist previo para portal ABC**, tildá cada casilla a medida que verificás la firma, el sello, el DNI o la constancia. El sistema guarda cada tilde al instante.
-4. **Comprimir y descargar el certificado para ABC:**
-   - En **Certificado para portal ABC**, hacé clic en **Seleccionar foto o certificado**.
-   - Elegí una foto de tu certificado (`JPG`, `PNG` o `WebP`) o un archivo `PDF` de menos de 2 MB.
-   - Si es una foto, **DocenteAlDía** la comprime automáticamente en tu navegador hasta dejarla por debajo de **2 MB**, te muestra cuánto peso ahorraste y habilita el botón **Descargar certificado listo para ABC** para que la bajes y la subas al portal oficial.
+Si necesitás corregir la escuela, el tipo de licencia, las fechas o las observaciones, hacé clic en **Editar datos** arriba a la derecha.
 
 ---
 
@@ -80,7 +82,7 @@ En esta pantalla podés hacer cuatro acciones:
 
 Si marcás un requisito del checklist o cambiás el estado y ocurre un problema momentáneo en el servidor, la aplicación **no te deja con datos falsos**: vuelve automáticamente al estado anterior y te muestra un aviso claro en rojo para que sepas que ese cambio no se guardó.
 
-Si querés probar este comportamiento a propósito, podés tildar la casilla de prueba **`Simular fallo del servidor (500)`** dentro del detalle y luego intentar marcar un ítem del checklist:
+Al final de la pantalla de detalle encontrás la casilla de prueba técnica **`Simular fallo del servidor (500)`**. Podés tildarla e intentar marcar un ítem del checklist para comprobar este comportamiento:
 
 ![Aviso de error y reversión automática ante fallo simulado del servidor](docs/capturas/04-reversion-optimista-aviso.png)
 

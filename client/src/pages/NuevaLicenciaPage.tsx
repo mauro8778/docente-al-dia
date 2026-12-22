@@ -1,17 +1,27 @@
 import { Link, useNavigate } from 'react-router-dom';
-import type { CrearLicenciaInput } from '@docente-al-dia/shared';
-import { crearLicencia } from '../api/licencias.api';
+import type {
+  AdjuntarCertificadoInput,
+  CrearLicenciaInput,
+} from '@docente-al-dia/shared';
+import { adjuntarCertificado, crearLicencia } from '../api/licencias.api';
 import { FormularioLicencia } from '../components/FormularioLicencia';
 
 export function NuevaLicenciaPage(): JSX.Element {
   const navigate = useNavigate();
 
-  async function manejarCreacion(datos: CrearLicenciaInput): Promise<void> {
+  async function manejarCreacion(
+    datos: CrearLicenciaInput,
+    certificado?: AdjuntarCertificadoInput | null,
+  ): Promise<void> {
     const creada = await crearLicencia(datos);
+    if (certificado) {
+      await adjuntarCertificado(creada.id, certificado);
+    }
     navigate(`/licencias/${creada.id}`, {
       state: {
-        avisoExito:
-          'Licencia creada correctamente. Ya podés completar el checklist y adjuntar el certificado.',
+        avisoExito: certificado
+          ? 'Licencia creada con el certificado optimizado adjunto. Ya podés revisar el checklist.'
+          : 'Licencia creada correctamente. Ya podés completar el checklist y adjuntar el certificado.',
       },
     });
   }

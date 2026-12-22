@@ -33,8 +33,12 @@ function crearLicenciaPrueba(id: string, escuela: string): Licencia {
     fechaFin: '2026-12-22',
     estado: 'en_preparacion',
     observaciones: '',
+    numeroTramiteAbc: null,
+    motivoEstado: null,
+    fechaCargaAbc: null,
     checklist: [],
     certificado: null,
+    comprobanteAbc: null,
     creadaEn: '2026-12-20T09:00:00.000Z',
     actualizadaEn: '2026-12-20T09:00:00.000Z',
   };
